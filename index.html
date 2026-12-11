@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tuna | Dijital Üye Kartı</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Tema Renk Değişkenleri */
+        :root {
+            --accent-primary: #10b981; /* Siber Yeşil */
+            --accent-secondary: #06b6d4;
+            --accent-glow: rgba(16, 185, 129, 0.28);
+            --accent-soft: rgba(16, 185, 129, 0.12);
+        }
+
+        [data-accent="cyan"] {
+            --accent-primary: #38bdf8; /* Elektrik Mavisi */
+            --accent-secondary: #818cf8;
+            --accent-glow: rgba(56, 189, 248, 0.28);
+            --accent-soft: rgba(56, 189, 248, 0.12);
+        }
+
+        [data-accent="purple"] {
+            --accent-primary: #a855f7; /* Mor Terminal */
+            --accent-secondary: #ec4899;
+            --accent-glow: rgba(168, 85, 247, 0.28);
+            --accent-soft: rgba(168, 85, 247, 0.12);
+        }
+
+        /* Arka Plan Siber Izgara */
+        .cyber-grid {
+            background-color: #060913;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 36px 36px;
+        }
+
+        /* 3D Kart Perspektifi */
+        .perspective-container {
+            perspective: 1200px;
+        }
+
+        .id-card {
+            transform-style: preserve-3d;
+            transition: transform 0.15s ease-out, box-shadow 0.3s ease, border-color 0.3s ease;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 35px var(--accent-glow);
+            border-color: color-mix(in srgb, var(--accent-primary) 40%, transparent);
+        }
+
+        .id-card-flipped {
+            transform: rotateY(180deg) !important;
+            transition: transform 0.65s cubic-bezier(0.23, 1, 0.32, 1) !important;
+        }
+
+        .card-face {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Dinamik Vurgu Yardımcıları */
+        .accent-text {
+            color: var(--accent-primary);
+        }
+        .accent-bg-soft {
+            background-color: var(--accent-soft);
+        }
+        .accent-border {
+            border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+        }
+        .accent-dot {
+            background-color: var(--accent-primary);
+            box-shadow: 0 0 10px var(--accent-primary);
+        }
+
+        /* İnce Tarama Çizgisi Efekti */
+        .scanline {
+            background: linear-gradient(
+                to bottom,
+                transparent 50%,
+                rgba(255, 255, 255, 0.015) 51%
+            );
+            background-size: 100% 4px;
+        }
+
+        /* Yazdırma Düzeni */
+        @media print {
+            body {
+                background: #060913 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="cyber-grid text-slate-200 min-h-screen flex flex-col items-center justify-between p-4 sm:p-6 selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-hidden">
+
+    <!-- Bildirim Mesajı (Toast) -->
+    <div id="toast" class="fixed top-5 right-5 z-50 transform -translate-y-24 opacity-0 transition-all duration-300 pointer-events-none no-print">
+        <div class="bg-slate-900/95 backdrop-blur-md text-slate-100 px-4 py-3 rounded-xl border accent-border shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-mono">
+            <i class="fa-solid fa-terminal accent-text"></i>
+            <span id="toast-msg">İşlem tamamlandı.</span>
+        </div>
+    </div>
+
+    <!-- Üst Kontrol Çubuğu (Tema Değiştirici & Aksiyonlar) -->
+    <header class="w-full max-w-lg flex flex-wrap items-center justify-between gap-3 pt-2 no-print">
+        <!-- Tema Vurgu Seçici -->
+        <div class="flex items-center gap-2 bg-slate-900/80 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-800">
+            <span class="text-[11px] font-mono text-slate-400 mr-1">Tema:</span>
+            <button onclick="setAccent('emerald')" title="Siber Yeşil" class="w-5 h-5 rounded-full bg-emerald-500 ring-2 ring-offset-2 ring-offset-slate-900 ring-emerald-400 transition-transform hover:scale-110" id="btn-emerald"></button>
+            <button onclick="setAccent('cyan')" title="Elektrik Mavisi" class="w-5 h-5 rounded-full bg-sky-400 ring-offset-2 ring-offset-slate-900 transition-transform hover:scale-110 opacity-75 hover:opacity-100" id="btn-cyan"></button>
+            <button onclick="setAccent('purple')" title="Mor Terminal" class="w-5 h-5 rounded-full bg-purple-500 ring-offset-2 ring-offset-slate-900 transition-transform hover:scale-110 opacity-75 hover:opacity-100" id="btn-purple"></button>
+        </div>
+
+        <!-- Kart Çevirme & Kopyalama Butonları -->
+        <div class="flex items-center gap-2">
+            <button onclick="toggleFlip()" class="px-3.5 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-mono flex items-center gap-2 transition-colors">
+                <i class="fa-solid fa-rotate accent-text"></i>
+                <span>Kartı Çevir</span>
+            </button>
+            <button onclick="copyCardSummary()" class="px-3.5 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-mono flex items-center gap-2 transition-colors" title="Kart Bilgilerini Kopyala">
+                <i class="fa-regular fa-copy accent-text"></i>
+                <span>Kopyala</span>
+            </button>
+            <button onclick="window.print()" class="p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs transition-colors" title="Kartı Yazdır / PDF Kaydet">
+                <i class="fa-solid fa-print accent-text"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Merkez: 3D Dijital Üye Kartı -->
+    <main class="w-full max-w-lg my-auto py-8 perspective-container">
+        <div id="tilt-card" class="id-card relative w-full rounded-3xl bg-slate-950/90 backdrop-blur-xl border overflow-hidden scanline">
+            
+            <!-- ÖN YÜZ -->
+            <div id="card-front" class="card-face p-6 sm:p-8 space-y-6">
+                
+                <!-- Kart Üst Şeridi: Askı Deliği Efekti & Durum Rozeti -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+                        <i class="fa-solid fa-shield-halved accent-text"></i>
+                        <span>ÜYE KİMLİK KARTI</span>
+                    </div>
+
+                    <!-- Lanyard / Rozet Yuvası Detayı -->
+                    <div class="hidden sm:block w-14 h-2 rounded-full bg-slate-800/90 border border-slate-700/80 shadow-inner"></div>
+
+                    <!-- Durum Göstergesi -->
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full accent-bg-soft border accent-border">
+                        <span class="w-2 h-2 rounded-full accent-dot animate-pulse"></span>
+                        <span class="text-[11px] font-mono font-bold tracking-wider accent-text">AKTİF ÜYE</span>
+                    </div>
+                </div>
+
+                <!-- Profil Başlığı & Siber Terminal Avatarı -->
+                <div class="flex items-center gap-4 sm:gap-5 pt-1">
+                    <!-- Terminal / Siber Güvenlik Amblemi -->
+                    <div class="relative shrink-0">
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-900 border-2 accent-border flex items-center justify-center relative overflow-hidden shadow-lg">
+                            <div class="absolute inset-0 accent-bg-soft opacity-60"></div>
+                            <div class="relative z-10 flex flex-col items-center">
+                                <i class="fa-solid fa-user-secret text-3xl sm:text-4xl accent-text"></i>
+                                <span class="text-[10px] font-mono text-slate-400 mt-1.5">root@tuna</span>
+                            </div>
+                        </div>
+                        <!-- Küçük Doğrulama İkonu -->
+                        <div class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-lg bg-slate-900 border accent-border flex items-center justify-center shadow-md">
+                            <i class="fa-solid fa-terminal text-xs accent-text"></i>
+                        </div>
+                    </div>
+
+                    <!-- Takma Ad & Temel Bilgiler -->
+                    <div class="space-y-1.5 min-w-0">
+                        <div class="text-[11px] font-mono uppercase tracking-widest text-slate-400">Takma Ad</div>
+                        <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight truncate">
+                            Tuna
+                        </h1>
+                        <div class="inline-flex items-center gap-1.5 text-xs font-mono accent-text">
+                            <i class="fa-solid fa-code-branch text-[11px]"></i>
+                            <span>Üye ID: #SEC-TUNA</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bilgi Satırları (Bölüm & İlgi Alanı) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <!-- Bölüm -->
+                    <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800/90 space-y-1">
+                        <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+                            <i class="fa-solid fa-laptop-code accent-text"></i>
+                            <span>BÖLÜM</span>
+                        </div>
+                        <div class="text-sm font-semibold text-slate-100">
+                            Bilgisayar Mühendisliği
+                        </div>
+                    </div>
+
+                    <!-- İlgi Alanı -->
+                    <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800/90 space-y-1">
+                        <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+                            <i class="fa-solid fa-bug-slash accent-text"></i>
+                            <span>İLGİ ALANI</span>
+                        </div>
+                        <div class="text-sm font-semibold text-slate-100">
+                            Siber Güvenlik
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Öğrenmek İstediği 3 Şey (İnteraktif Hedef Çipleri) -->
+                <div class="space-y-3 pt-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <i class="fa-solid fa-bullseye accent-text"></i>
+                            <span>Öğrenme Hedefleri (3)</span>
+                        </span>
+                        <span id="progress-badge" class="text-[11px] font-mono accent-text">
+                            0 / 3 Tamamlandı
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5" id="goals-container">
+                        <!-- Hedef 1: Linux -->
+                        <button type="button" onclick="toggleGoal(this)" data-goal="Linux" class="goal-chip group p-3 rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 transition-all flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer">
+                            <div class="flex items-center justify-between w-full">
+                                <span class="text-[10px] font-mono text-slate-500">01</span>
+                                <i class="check-icon fa-regular fa-circle text-xs text-slate-500 group-hover:text-slate-300 transition-colors"></i>
+                            </div>
+                            <i class="fa-brands fa-linux text-xl accent-text"></i>
+                            <span class="text-xs sm:text-sm font-semibold text-slate-100">Linux</span>
+                        </button>
+
+                        <!-- Hedef 2: Ağlar -->
+                        <button type="button" onclick="toggleGoal(this)" data-goal="Ağlar" class="goal-chip group p-3 rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 transition-all flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer">
+                            <div class="flex items-center justify-between w-full">
+                                <span class="text-[10px] font-mono text-slate-500">02</span>
+                                <i class="check-icon fa-regular fa-circle text-xs text-slate-500 group-hover:text-slate-300 transition-colors"></i>
+                            </div>
+                            <i class="fa-solid fa-network-wired text-xl accent-text"></i>
+                            <span class="text-xs sm:text-sm font-semibold text-slate-100">Ağlar</span>
+                        </button>
+
+                        <!-- Hedef 3: CTF -->
+                        <button type="button" onclick="toggleGoal(this)" data-goal="CTF" class="goal-chip group p-3 rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 transition-all flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer">
+                            <div class="flex items-center justify-between w-full">
+                                <span class="text-[10px] font-mono text-slate-500">03</span>
+                                <i class="check-icon fa-regular fa-circle text-xs text-slate-500 group-hover:text-slate-300 transition-colors"></i>
+                            </div>
+                            <i class="fa-solid fa-flag text-xl accent-text"></i>
+                            <span class="text-xs sm:text-sm font-semibold text-slate-100">CTF</span>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 font-mono text-center">
+                        * İlerleme durumunu işaretlemek için hedeflere tıklayabilirsin.
+                    </p>
+                </div>
+
+                <!-- Kart Altı Barkod & Kaynak Şeridi -->
+                <div class="pt-4 border-t border-slate-800/90 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+                        <i class="fa-solid fa-lock accent-text"></i>
+                        <span>Gizlilik Modu: Kişisel Veri Yok</span>
+                    </div>
+                    <!-- Dekoratif Siber Barkod -->
+                    <div class="flex items-center gap-0.5 opacity-60" aria-hidden="true">
+                        <span class="w-0.5 h-4 bg-slate-400"></span>
+                        <span class="w-1 h-4 bg-slate-400"></span>
+                        <span class="w-0.5 h-4 bg-slate-400"></span>
+                        <span class="w-1.5 h-4 accent-dot"></span>
+                        <span class="w-0.5 h-4 bg-slate-400"></span>
+                        <span class="w-1 h-4 bg-slate-400"></span>
+                        <span class="w-0.5 h-4 bg-slate-400"></span>
+                        <span class="w-1 h-4 bg-slate-400"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ARKA YÜZ (Kart Çevrildiğinde Görünür) -->
+            <div id="card-back" class="card-face card-back absolute inset-0 p-6 sm:p-8 flex flex-col justify-between bg-slate-950/95">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <span class="text-xs font-mono accent-text font-bold">SİSTEM ÖZETİ // JSON</span>
+                        <button onclick="toggleFlip()" class="text-xs font-mono text-slate-400 hover:text-white flex items-center gap-1">
+                            <i class="fa-solid fa-arrow-left"></i> Ön Yüz
+                        </button>
+                    </div>
+
+                    <pre class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 font-mono text-xs text-slate-300 overflow-x-auto leading-relaxed"><code>{
+  "takma_ad": "Tuna",
+  "durum": "AKTİF ÜYE",
+  "bolum": "Bilgisayar Mühendisliği",
+  "ilgi_alani": "Siber Güvenlik",
+  "ogrenme_hedefleri": [
+    "Linux",
+    "Ağlar",
+    "CTF"
+  ],
+  "kisisel_veri": false
+}</code></pre>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 text-[11px] font-mono text-slate-400 leading-relaxed">
+                    <span class="accent-text font-semibold">Kaynak:</span> Kullanıcı tarafından mevcut mesajda doğrudan paylaşılan bilgiler.
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Sayfa Altı Kaynak Notu -->
+    <footer class="w-full max-w-lg text-center pb-3 space-y-1">
+        <p class="text-xs font-mono text-slate-400 bg-slate-900/70 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-slate-800/80 inline-block">
+            <i class="fa-solid fa-circle-info accent-text mr-1.5"></i>
+            Kaynak: Kullanıcı tarafından mevcut mesajda doğrudan paylaşılan bilgiler.
+        </p>
+    </footer>
+
+    <script>
+        const card = document.getElementById('tilt-card');
+        let isFlipped = false;
+
+        // 1. 3D Eğim (Tilt) Efekti (Sadece ön yüz aktifken ve dokunmatik olmayan cihazlarda)
+        card.addEventListener('mousemove', (e) => {
+            if (isFlipped) return;
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+
+            const rotateX = ((y - centerY) / centerY) * -6;
+            const rotateY = ((x - centerX) / centerX) * 6;
+
+            card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+        });
+
+        card.addEventListener('mouseleave', () => {
+            if (isFlipped) return;
+            card.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        });
+
+        // 2. Kartı Ön/Arka Çevirme
+        function toggleFlip() {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                card.style.transform = '';
+                card.classList.add('id-card-flipped');
+            } else {
+                card.classList.remove('id-card-flipped');
+            }
+        }
+
+        // 3. Öğrenme Hedeflerini İşaretleme (Linux, Ağlar, CTF)
+        function toggleGoal(button) {
+            const isCompleted = button.classList.toggle('completed');
+            const icon = button.querySelector('.check-icon');
+
+            if (isCompleted) {
+                button.classList.add('accent-border', 'accent-bg-soft');
+                button.classList.remove('border-slate-800');
+                icon.classList.remove('fa-regular', 'fa-circle', 'text-slate-500');
+                icon.classList.add('fa-solid', 'fa-circle-check', 'accent-text');
+            } else {
+                button.classList.remove('accent-border', 'accent-bg-soft');
+                button.classList.add('border-slate-800');
+                icon.classList.remove('fa-solid', 'fa-circle-check', 'accent-text');
+                icon.classList.add('fa-regular', 'fa-circle', 'text-slate-500');
+            }
+
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const total = document.querySelectorAll('.goal-chip').length;
+            const completed = document.querySelectorAll('.goal-chip.completed').length;
+            document.getElementById('progress-badge').textContent = `${completed} / ${total} Tamamlandı`;
+        }
+
+        // 4. Vurgu Rengi Değiştirici (Siber Yeşil / Elektrik Mavisi / Mor Terminal)
+        function setAccent(theme) {
+            if (theme === 'emerald') {
+                document.documentElement.removeAttribute('data-accent');
+            } else {
+                document.documentElement.setAttribute('data-accent', theme);
+            }
+
+            // Buton halkalarını güncelle
+            ['emerald', 'cyan', 'purple'].forEach(t => {
+                const btn = document.getElementById(`btn-${t}`);
+                if (t === theme) {
+                    btn.classList.add('ring-2', 'opacity-100');
+                    btn.classList.remove('opacity-75');
+                } else {
+                    btn.classList.remove('ring-2', 'opacity-100');
+                    btn.classList.add('opacity-75');
+                }
+            });
+        }
+
+        // 5. Kart Bilgilerini Panoya Kopyalama
+        function copyCardSummary() {
+            const summaryText = [
+                '--- ÜYE KARTI ---',
+                'Takma Ad: Tuna',
+                'Durum: AKTİF ÜYE',
+                'Bölüm: Bilgisayar Mühendisliği',
+                'İlgi Alanı: Siber Güvenlik',
+                'Öğrenmek İstediği 3 Şey: Linux, Ağlar, CTF',
+                'Kaynak: Kullanıcı tarafından mevcut mesajda doğrudan paylaşılan bilgiler.'
+            ].join('\n');
+
+            const textarea = document.createElement('textarea');
+            textarea.value = summaryText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Üye kartı bilgileri panoya kopyalandı.');
+            } catch (e) {
+                showToast('Kopyalama sırasında bir hata oluştu.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = message;
+            toast.classList.remove('-translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('-translate-y-24', 'opacity-0');
+            }, 2600);
+        }
+    </script>
+</body>
+</html>
