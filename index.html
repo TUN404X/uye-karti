@@ -215,6 +215,21 @@
 
                 <!-- Bilgi Satırları (Bölüm & İlgi Alanı) -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <!-- E-Posta -->
+                    <div class="sm:col-span-2 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800/90 flex items-center justify-between gap-2">
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+                                <i class="fa-solid fa-envelope accent-text"></i>
+                                <span>E-POSTA</span>
+                            </div>
+                            <div id="email-display" class="text-sm font-mono font-semibold text-slate-100 truncate">
+                                tuna.sec404@cybermail.dev
+                            </div>
+                        </div>
+                        <button type="button" onclick="generateRandomEmail()" title="Rastgele E-posta Üret" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border border-slate-700/80 text-xs transition-colors shrink-0">
+                            <i class="fa-solid fa-dice accent-text"></i>
+                        </button>
+                    </div>
                     <!-- Bölüm -->
                     <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800/90 space-y-1">
                         <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
@@ -315,12 +330,13 @@
                             <i class="fa-solid fa-arrow-left"></i> Ön Yüz
                         </button>
                     </div>
-
-                    <pre class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 font-mono text-xs text-slate-300 overflow-x-auto leading-relaxed"><code>{
+                    
+  <pre class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 font-mono text-xs text-slate-300 overflow-x-auto leading-relaxed"><code id="json-preview">{
   "takma_ad": "Tuna",
   "durum": "AKTİF ÜYE",
   "bolum": "Bilgisayar Mühendisliği",
   "ilgi_alani": "Siber Güvenlik",
+  "e_posta": "tuna.sec404@cybermail.dev",
   "ogrenme_hedefleri": [
     "Linux",
     "Ağlar",
@@ -349,7 +365,32 @@
     <script>
         const card = document.getElementById('tilt-card');
         let isFlipped = false;
+        let currentEmail = 'tuna.sec404@cybermail.dev';
 
+        function generateRandomEmail() {
+            const prefixes = ['tuna.sec', 'root.tuna', 'tuna.ctf', 'cyber.tuna', 'tuna.dev', 'sec.tuna'];
+            const domains = ['cybermail.dev', 'secnet.io', 'hacklab.org', 'proton.test', 'terminal.sh'];
+            const num = Math.floor(100 + Math.random() * 900);
+            const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+            const domain = domains[Math.floor(Math.random() * domains.length)];
+            currentEmail = `${prefix}${num}@${domain}`;
+
+            document.getElementById('email-display').textContent = currentEmail;
+            document.getElementById('json-preview').textContent = `{
+  "takma_ad": "Tuna",
+  "durum": "AKTİF ÜYE",
+  "bolum": "Bilgisayar Mühendisliği",
+  "ilgi_alani": "Siber Güvenlik",
+  "e_posta": "${currentEmail}",
+  "ogrenme_hedefleri": [
+    "Linux",
+    "Ağlar",
+    "CTF"
+  ],
+  "kisisel_veri": false
+}`;
+        }
+        
         // 1. 3D Eğim (Tilt) Efekti (Sadece ön yüz aktifken ve dokunmatik olmayan cihazlarda)
         card.addEventListener('mousemove', (e) => {
             if (isFlipped) return;
@@ -436,6 +477,7 @@
                 'Durum: AKTİF ÜYE',
                 'Bölüm: Bilgisayar Mühendisliği',
                 'İlgi Alanı: Siber Güvenlik',
+                `E-Posta: ${currentEmail}`,
                 'Öğrenmek İstediği 3 Şey: Linux, Ağlar, CTF',
                 'Kaynak: Kullanıcı tarafından mevcut mesajda doğrudan paylaşılan bilgiler.'
             ].join('\n');
